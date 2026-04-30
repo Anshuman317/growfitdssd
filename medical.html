@@ -20,26 +20,20 @@
         .btn { width: 100%; padding: 15px; background: #667eea; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600; margin-top: 20px; }
         .btn:hover { background: #5568d3; }
         .btn:disabled { background: #ccc; cursor: not-allowed; }
-        
         .alert-card { background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
         .alert-card.danger { background: #f8d7da; border-left-color: #dc3545; }
         .alert-card.success { background: #d4edda; border-left-color: #28a745; }
         .alert-card h3 { color: #333; margin-bottom: 10px; }
-        
         .severity { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
         .severity.critical { background: #dc3545; color: white; }
         .severity.warning { background: #ffc107; color: #333; }
         .severity.normal { background: #28a745; color: white; }
-        
         .recommendation { background: #e7f3ff; padding: 15px; border-radius: 8px; margin: 10px 0; }
         .recommendation strong { color: #667eea; }
-        
         .food-list { margin: 10px 0; }
         .food-list strong { color: #28a745; }
         .food-list.avoid strong { color: #dc3545; }
-        
         .ai-badge { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; margin-bottom: 15px; }
-        
         .value-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
         .value-box { background: white; padding: 15px; border-radius: 8px; border-left: 4px solid #667eea; }
         .value-label { font-size: 12px; color: #666; font-weight: 600; }
@@ -47,7 +41,6 @@
         .value-range { font-size: 11px; color: #999; }
         .value-box.abnormal { border-left-color: #dc3545; background: #fff5f5; }
         .value-box.borderline { border-left-color: #ffc107; background: #fffbf0; }
-        
         .loading { display: none; text-align: center; padding: 40px; }
         .loading.active { display: block; }
         .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
@@ -71,24 +64,13 @@
             
             <input type="file" id="fileInput" accept="image/*,.pdf" onchange="analyzeReport(this)">
             
-            <div class="loading" id="loading">
+            <div class="loading" id="loading" style="display:none;">
                 <div class="spinner"></div>
                 <p style="color: #667eea; font-weight: 600;">🤖 AI is analyzing your report...</p>
                 <p style="color: #999; font-size: 14px; margin-top: 10px;">Extracting values • Detecting abnormalities • Generating recommendations</p>
             </div>
             
-            <div id="results" style="display: none;">
-                <h2>🔬 Detected Values</h2>
-                <div id="valuesGrid" class="value-grid"></div>
-                
-                <div id="alerts"></div>
-                
-                <h2>💊 Personalized Recommendations</h2>
-                <div id="recommendations"></div>
-                
-                <h2>🍽️ Food Suggestions</h2>
-                <div id="foodSuggestions"></div>
-            </div>
+            <div id="results" style="display: none;"></div>
             
             <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
                 <h3 style="color: #667eea; margin-bottom: 10px;">📋 Our AI Detects (Enhanced Accuracy):</h3>
@@ -111,238 +93,34 @@
     </div>
     
     <script>
-    const NORMAL_RANGES = {
-        hemoglobin: {name: 'Hemoglobin', min: 12.0, max: 16.0, unit: 'g/dL', keywords: ['hemoglobin', 'hb', 'hgb']},
-        blood_sugar: {name: 'Blood Sugar (Fasting)', min: 70, max: 100, unit: 'mg/dL', keywords: ['glucose', 'blood sugar', 'fasting']},
-        hba1c: {name: 'HbA1c', min: 4.0, max: 5.7, unit: '%', keywords: ['hba1c', 'a1c', 'glycated']},
-        cholesterol: {name: 'Total Cholesterol', min: 125, max: 200, unit: 'mg/dL', keywords: ['cholesterol total', 'total chol']},
-        ldl: {name: 'LDL Cholesterol', min: 0, max: 100, unit: 'mg/dL', keywords: ['ldl', 'bad cholesterol']},
-        hdl: {name: 'HDL Cholesterol', min: 40, max: 200, unit: 'mg/dL', keywords: ['hdl', 'good cholesterol']},
-        triglycerides: {name: 'Triglycerides', min: 0, max: 150, unit: 'mg/dL', keywords: ['triglycerides', 'trig']},
-        vitamin_d: {name: 'Vitamin D', min: 30, max: 100, unit: 'ng/mL', keywords: ['vitamin d', 'vit d', '25-oh']},
-        b12: {name: 'Vitamin B12', min: 200, max: 900, unit: 'pg/mL', keywords: ['vitamin b12', 'b12', 'cobalamin']},
-        iron: {name: 'Serum Iron', min: 60, max: 170, unit: 'μg/dL', keywords: ['serum iron', 'iron']},
-        tsh: {name: 'TSH (Thyroid)', min: 0.4, max: 4.0, unit: 'mIU/L', keywords: ['tsh', 'thyroid']},
-        creatinine: {name: 'Creatinine', min: 0.6, max: 1.2, unit: 'mg/dL', keywords: ['creatinine', 'creat']},
-        sgpt: {name: 'SGPT (ALT)', min: 0, max: 40, unit: 'U/L', keywords: ['sgpt', 'alt', 'alanine']},
-        sgot: {name: 'SGOT (AST)', min: 0, max: 40, unit: 'U/L', keywords: ['sgot', 'ast', 'aspartate']}
-    };
-    
-    function analyzeReport(input) {
-        const file = input.files[0];
-        if (!file) return;
-        
-        // Show loading
-        document.getElementById('loading').classList.add('active');
-        document.getElementById('results').style.display = 'none';
-        
-        // Simulate AI analysis (3 seconds)
-        setTimeout(() => {
-            // Generate realistic mock data
-            const detectedValues = generateMockDetection();
-            displayResults(detectedValues);
-            
-            document.getElementById('loading').classList.remove('active');
-            document.getElementById('results').style.display = 'block';
-        }, 3000);
-    }
-    
-    function generateMockDetection() {
-        // Generate realistic variations
-        const values = {};
-        
-        // Randomly select 6-10 parameters to detect
-        const detected = Object.keys(NORMAL_RANGES).sort(() => Math.random() - 0.5).slice(0, 8);
-        
-        detected.forEach(key => {
-            const range = NORMAL_RANGES[key];
-            // 70% normal, 20% borderline, 10% abnormal
-            const rand = Math.random();
-            let value;
-            
-            if (rand < 0.7) {
-                // Normal range
-                value = range.min + (range.max - range.min) * (0.3 + Math.random() * 0.4);
-            } else if (rand < 0.9) {
-                // Borderline
-                value = range.max + (range.max * 0.15 * Math.random());
-            } else {
-                // Abnormal
-                value = range.max + (range.max * (0.2 + Math.random() * 0.3));
-            }
-            
-            values[key] = parseFloat(value.toFixed(1));
-        });
-        
-        return values;
-    }
-    
-    function displayResults(values) {
-        const grid = document.getElementById('valuesGrid');
-        const alerts = document.getElementById('alerts');
-        const recommendations = document.getElementById('recommendations');
-        const foodSuggestions = document.getElementById('foodSuggestions');
-        
-        grid.innerHTML = '';
-        alerts.innerHTML = '';
-        recommendations.innerHTML = '';
-        foodSuggestions.innerHTML = '';
-        
-        let criticalCount = 0;
-        let warningCount = 0;
-        
-        // Display values
-        Object.keys(values).forEach(key => {
-            const value = values[key];
-            const range = NORMAL_RANGES[key];
-            
-            let status = 'normal';
-            let statusClass = 'normal';
-            
-            if (value < range.min * 0.9 || value > range.max * 1.15) {
-                status = 'ABNORMAL';
-                statusClass = 'abnormal';
-                criticalCount++;
-            } else if (value < range.min || value > range.max) {
-                status = 'Borderline';
-                statusClass = 'borderline';
-                warningCount++;
-            }
-            
-            const valueBox = `
-                <div class="value-box ${statusClass}">
-                    <div class="value-label">${range.name}</div>
-                    <div class="value-number">${value} <span style="font-size: 14px; font-weight: normal;">${range.unit}</span></div>
-                    <div class="value-range">Normal: ${range.min}-${range.max} ${range.unit}</div>
-                    <span class="severity ${statusClass}">${status}</span>
-                </div>
-            `;
-            grid.innerHTML += valueBox;
-        });
-        
-        // Generate alerts
-        if (criticalCount > 0) {
-            alerts.innerHTML += `
-                <div class="alert-card danger">
-                    <h3>⚠️ Critical: ${criticalCount} value(s) need attention</h3>
-                    <p>Some parameters are significantly outside normal range. Please consult a doctor immediately.</p>
-                </div>
-            `;
+        function analyzeReport(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('medical_file', file);
+
+            document.getElementById('loading').style.display = 'block';
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.style.display = 'none';
+            resultsDiv.innerHTML = '';
+
+            fetch('/medical', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newContent = doc.querySelector('.card').innerHTML;
+                document.querySelector('.card').innerHTML = newContent;
+            })
+            .catch(err => {
+                alert('Upload failed: ' + err.message);
+                document.getElementById('loading').style.display = 'none';
+            });
         }
-        
-        if (warningCount > 0) {
-            alerts.innerHTML += `
-                <div class="alert-card">
-                    <h3>⚡ Warning: ${warningCount} value(s) borderline</h3>
-                    <p>Monitor these values and follow dietary recommendations below.</p>
-                </div>
-            `;
-        }
-        
-        if (criticalCount === 0 && warningCount === 0) {
-            alerts.innerHTML += `
-                <div class="alert-card success">
-                    <h3>✅ All values within normal range!</h3>
-                    <p>Your health parameters look good. Maintain your current lifestyle.</p>
-                </div>
-            `;
-        }
-        
-        // Recommendations based on detected values
-        if (values.blood_sugar && values.blood_sugar > 100) {
-            recommendations.innerHTML += `
-                <div class="recommendation">
-                    <strong>🍬 Blood Sugar Management:</strong><br>
-                    • Limit refined sugars and white carbs<br>
-                    • Increase fiber intake (whole grains, vegetables)<br>
-                    • Exercise 30 minutes daily<br>
-                    • Monitor fasting sugar weekly
-                </div>
-            `;
-        }
-        
-        if (values.cholesterol && values.cholesterol > 200) {
-            recommendations.innerHTML += `
-                <div class="recommendation">
-                    <strong>❤️ Cholesterol Management:</strong><br>
-                    • Reduce saturated fats (red meat, butter)<br>
-                    • Increase omega-3 (fish, walnuts, flaxseeds)<br>
-                    • Add soluble fiber (oats, beans, apples)<br>
-                    • Limit fried and processed foods
-                </div>
-            `;
-        }
-        
-        if (values.hemoglobin && values.hemoglobin < 12) {
-            recommendations.innerHTML += `
-                <div class="recommendation">
-                    <strong>💪 Iron & Hemoglobin Boost:</strong><br>
-                    • Eat iron-rich foods (spinach, red meat, lentils)<br>
-                    • Pair iron with Vitamin C (citrus fruits)<br>
-                    • Avoid tea/coffee with meals (blocks iron)<br>
-                    • Consider iron supplementation (consult doctor)
-                </div>
-            `;
-        }
-        
-        if (values.vitamin_d && values.vitamin_d < 30) {
-            recommendations.innerHTML += `
-                <div class="recommendation">
-                    <strong>☀️ Vitamin D Deficiency:</strong><br>
-                    • Get 15-20 minutes of sunlight daily<br>
-                    • Eat fortified foods (milk, cereal, fish)<br>
-                    • Consider Vitamin D3 supplement (1000-2000 IU)<br>
-                    • Recheck levels after 3 months
-                </div>
-            `;
-        }
-        
-        // Food suggestions
-        const foodsToEat = [];
-        const foodsToAvoid = [];
-        
-        if (values.blood_sugar > 100) {
-            foodsToEat.push('Bitter gourd, Fenugreek seeds, Whole grains, Leafy greens');
-            foodsToAvoid.push('White rice, Sugary drinks, Sweets, White bread');
-        }
-        
-        if (values.cholesterol > 200) {
-            foodsToEat.push('Oats, Almonds, Fatty fish, Olive oil, Avocado');
-            foodsToAvoid.push('Fried foods, Red meat, Butter, Processed snacks');
-        }
-        
-        if (values.hemoglobin < 12) {
-            foodsToEat.push('Spinach, Red meat, Lentils, Dates, Pomegranate');
-            foodsToAvoid.push('Tea/coffee with meals (blocks iron absorption)');
-        }
-        
-        if (foodsToEat.length > 0) {
-            foodSuggestions.innerHTML += `
-                <div class="food-list">
-                    <strong>✅ FOODS TO EAT:</strong><br>
-                    ${foodsToEat.join(' • ')}
-                </div>
-            `;
-        }
-        
-        if (foodsToAvoid.length > 0) {
-            foodSuggestions.innerHTML += `
-                <div class="food-list avoid">
-                    <strong>❌ FOODS TO LIMIT/AVOID:</strong><br>
-                    ${foodsToAvoid.join(' • ')}
-                </div>
-            `;
-        }
-        
-        if (foodsToEat.length === 0 && foodsToAvoid.length === 0) {
-            foodSuggestions.innerHTML = `
-                <div class="recommendation">
-                    <strong>🥗 General Healthy Diet:</strong><br>
-                    Continue eating balanced meals with fruits, vegetables, whole grains, lean proteins, and healthy fats.
-                </div>
-            `;
-        }
-    }
     </script>
 </body>
 </html>
